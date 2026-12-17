@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pregnancy Insulin Calculator V3</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f3f6fa;color:#172033;margin:0;padding:18px}.app{max-width:850px;margin:auto;background:white;padding:22px;border:1px solid #ddd;border-radius:16px}fieldset{border:1px solid #ddd;border-radius:12px;margin:14px 0;padding:14px}legend{font-weight:bold}label{display:block;margin:8px 0 5px;font-weight:600}input,select{width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit;box-sizing:border-box}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.card{background:#eef5fb;padding:12px;border-radius:10px}.card strong{display:block;font-size:1.3rem}table{width:100%;border-collapse:collapse;margin-top:12px}td,th{padding:9px;border-bottom:1px solid #ddd;text-align:right}td:first-child,th:first-child{text-align:left}.note{background:#fff6df;border:1px solid #edcf87;padding:13px;border-radius:10px;line-height:1.5}.muted{color:#64748b;font-size:.9rem}.shares{display:grid;grid-template-columns:1fr 1fr;gap:10px}.share{background:#f7f9fb;padding:10px;border-radius:9px}button{padding:10px 14px;border:0;border-radius:8px;background:#1769aa;color:white;font-weight:bold;margin:5px 5px 5px 0;cursor:pointer}.secondary{background:#e7edf4;color:#172033}.error{color:#b42318}@media(max-width:600px){body{padding:8px}.app{padding:13px}.grid,.shares{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr 1fr}.card:last-child{grid-column:span 2}}@media print{button{display:none}body{background:white}}
+</style></head><body><main class="app">
+<h1>Pregnancy Insulin Calculator</h1><p class="muted">กำหนด %TDD ของอินซูลินแต่ละครั้งได้เอง รองรับ NPH 0–2 ครั้ง และ RI 1–3 ครั้ง/วัน</p>
+<fieldset><legend>1. ข้อมูลผู้ป่วยและ TDD</legend><div class="grid">
+<div><label>น้ำหนัก (kg)</label><input id="weight" type="number" min="1" step=".1" value="60"></div>
+<div><label>อายุครรภ์ (สัปดาห์)</label><input id="ga" type="number" min="1" max="45" value="28"></div>
+<div><label>Dose rate (U/kg/day)</label><select id="rate"><option>.7</option><option>.8</option><option selected>.9</option><option>1</option><option value="custom">กำหนดเอง</option></select></div>
+<div id="customWrap" style="display:none"><label>กำหนด dose rate</label><input id="custom" type="number" value=".9" min=".1" step=".05"></div>
+</div><p id="gaInfo" class="muted"></p></fieldset>
+<fieldset><legend>2. จำนวนครั้งฉีดต่อวัน</legend><div class="grid">
+<div><label>NPH</label><select id="nphCount"><option value="0">ไม่ฉีด NPH (0 ครั้ง)</option><option value="1" selected>1 ครั้ง</option><option value="2">2 ครั้ง</option></select></div>
+<div><label>RI</label><select id="riCount"><option value="1">1 ครั้ง</option><option value="2">2 ครั้ง</option><option value="3" selected>3 ครั้ง</option></select></div></div>
+<p id="countInfo" class="muted"></p><div id="shareInputs" class="shares"></div>
+<p class="muted">กำหนดสัดส่วนเป็น % ของ TDD ต่อการฉีดแต่ละครั้ง ผลรวมทุกครั้งต้องเท่ากับ 100%</p>
+<button class="secondary" onclick="preset()">ตั้งค่าสัดส่วนเริ่มต้นตามจำนวนครั้ง</button></fieldset>
+<fieldset><legend>3. ผลการคำนวณ</legend><div class="cards">
+<div class="card">TDD<strong id="tdd">54 U/day</strong></div><div class="card">NPH รวม<strong id="nphTotal">13.5 U/day</strong></div><div class="card">RI รวม<strong id="riTotal">40.5 U/day</strong></div></div>
+<table><thead><tr><th>ชนิด / เวลา</th><th>% TDD</th><th>คำนวณ (U)</th><th>ปัดเศษ (U)</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="grid"><div><label>การปัดเศษ</label><select id="round"><option value="1">จำนวนเต็ม 1 U</option><option value=".5">ครั้งละ 0.5 U</option></select></div><div><label>ผลรวมหลังปัดเศษ</label><p id="roundedTotal">54 U/day</p></div></div><p id="error" class="error"></p></fieldset>
+<div class="note"><b>ข้อควรระวังทางคลินิก</b><br>
+• ค่าเริ่มต้นตามคำขอ: NPH 25% ก่อนนอน และ RI 25% ก่อนอาหารเช้า กลางวัน เย็น รวม 100% ของ TDD<br>
+• สามารถเลือก NPH 0 ครั้งและ RI 3 ครั้งได้ โดยค่าเริ่มต้นจะกระจาย RI เท่ากันประมาณ 33.33% ต่อมื้อ ทั้งนี้การไม่มี NPH ไม่ได้แปลว่า basal insulin ไม่จำเป็นทางคลินิก<br>
+• การเลือก regimen และ dose rate ต้องได้รับการประเมินโดยทีมสูติกรรม/เบาหวานจาก glucose profile และบริบทผู้ป่วย ไม่ใช่คำสั่งยาอัตโนมัติ<br>
+• ติดตาม fasting และ postprandial glucose แยกมื้อ, hypoglycemia, รูปแบบอาหาร, renal function และเทคนิคฉีดยา<br>
+• RI เป็น Regular insulin ต้องกำหนดเวลาฉีดสัมพันธ์กับมื้ออาหารตามแผนรักษา และมั่นใจว่าผู้ป่วยพร้อมรับประทานอาหาร<br>
+• หากน้ำตาลต่ำกว่า 70 mg/dL ให้จัดการ hypoglycemia ตาม protocol และทบทวนแผนยากับทีมรักษา</div>
+<p class="muted">เครื่องมือสนับสนุนการคำนวณสำหรับบุคลากรทางการแพทย์เท่านั้น ยังไม่ผ่านการรับรองทางคลินิกของโรงพยาบาล</p>
+<button onclick="window.print()">พิมพ์ / บันทึก PDF</button><button class="secondary" onclick="copyResult()">คัดลอกผล</button><button class="secondary" onclick="resetAll()">คืนค่าเริ่มต้น</button>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const nphNames={1:['NPH ก่อนนอน'],2:['NPH ก่อนอาหารเช้า','NPH ก่อนนอน']};
+const riNames={1:['RI ก่อนอาหารมื้อที่กำหนด'],2:['RI ก่อนอาหารเช้า','RI ก่อนอาหารเย็น'],3:['RI ก่อนอาหารเช้า','RI ก่อนอาหารกลางวัน','RI ก่อนอาหารเย็น']};
+function rate(){return $('rate').value==='custom'?Number($('custom').value):Number($('rate').value)}
+function roundTo(x,s){return Math.round(x/s)*s}
+function fmt(x){return Number(x).toFixed(2)}
+function build(){
+ let n=+$('nphCount').value,r=+$('riCount').value,items=[];
+ if(n)nphNames[n].forEach((v,i)=>items.push({name:v,kind:'NPH',id:'n'+i}));
+ riNames[r].forEach((v,i)=>items.push({name:v,kind:'RI',id:'r'+i}));
+ $('shareInputs').innerHTML=items.map(x=>`<div class="share"><label for="${x.id}">${x.name} (% TDD)</label><input type="number" min="0" max="100" step=".1" id="${x.id}" class="shareval" data-kind="${x.kind}" value="0"></div>`).join('');
+ preset();
+}
+function preset(){
+ let n=+$('nphCount').value,r=+$('riCount').value,els=[...document.querySelectorAll('.shareval')];
+ if(n===1&&r===3)els.forEach(x=>x.value='25');
+ else if(n===0&&r===3)els.forEach(x=>x.value=(100/3).toFixed(2));
+ else if(n===2&&r===3)els.forEach(x=>x.value=x.dataset.kind==='NPH'?'12.5':(100/6).toFixed(2));
+ else els.forEach(x=>x.value=(100/els.length).toFixed(2));
+ calc();
+}
+function calc(){
+ $('customWrap').style.display=$('rate').value==='custom'?'block':'none';
+ let w=+$('weight').value,g=+$('ga').value,d=rate(),els=[...document.querySelectorAll('.shareval')],shares=els.map(x=>Number(x.value)),sum=shares.reduce((a,b)=>a+b,0);
+ $('gaInfo').textContent=`GA ${g} สัปดาห์ · ${g<14?'ไตรมาส 1':g<27?'ไตรมาส 2':g<=37?'ไตรมาส 3':'มากกว่า 37 สัปดาห์'} · Dose rate ${d} U/kg/day`;
+ $('countInfo').textContent=`รวม ${+$('nphCount').value + +$('riCount').value} ครั้ง/วัน`;
+ if(!(w>0&&g>=1&&g<=45&&d>0&&els.length&&shares.every(x=>x>=0&&Number.isFinite(x))&&Math.abs(sum-100)<.11)){
+ $('error').textContent='ตรวจสอบน้ำหนัก อายุครรภ์ dose rate และให้เปอร์เซ็นต์ทุกครั้งรวมเป็น 100%';$('rows').innerHTML='';return}
+ $('error').textContent='';
+ let tdd=w*d,nph=0,ri=0,rt=0,step=+$('round').value,rows=[];
+ els.forEach((el,i)=>{let dose=tdd*shares[i]/100,rd=roundTo(dose,step);if(el.dataset.kind==='NPH')nph+=dose;else ri+=dose;rt+=rd;rows.push(`<tr><td>${el.previousElementSibling.textContent.replace(' (% TDD)','')}</td><td>${fmt(shares[i])}%</td><td>${fmt(dose)}</td><td>${Number(rd.toFixed(2))}</td></tr>`)});
+ $('tdd').textContent=fmt(tdd)+' U/day';$('nphTotal').textContent=fmt(nph)+' U/day';$('riTotal').textContent=fmt(ri)+' U/day';$('rows').innerHTML=rows.join('');$('roundedTotal').textContent=fmt(rt)+' U/day';
+}
+function copyResult(){let s=['Pregnancy Insulin Calculator',`Weight ${$('weight').value} kg; GA ${$('ga').value} weeks`,`TDD ${$('tdd').textContent}`,`NPH ${$('nphTotal').textContent}`,`RI ${$('riTotal').textContent}`,...[...$('rows').rows].map(r=>[...r.cells].map(c=>c.textContent).join(' | '))].join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(s).then(()=>alert('คัดลอกแล้ว'));else alert(s)}
+function resetAll(){$('weight').value=60;$('ga').value=28;$('rate').value='.9';$('nphCount').value='1';$('riCount').value='3';$('round').value='1';build()}
+['weight','ga','rate','custom','round'].forEach(id=>$(id).addEventListener('input',calc));
+$('nphCount').addEventListener('change',build);$('riCount').addEventListener('change',build);build();
+</script></body></html>
